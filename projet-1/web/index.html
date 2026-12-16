@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Causerie</title>
+  <link rel="stylesheet" href="css/style.css?v=3">
+</head>
+<body>
+
+  <!-- Écran de connexion -->
+  <main id="login" class="login">
+    <section class="login-brand">
+      <div class="brand-badge">Messagerie temps réel · Salon &amp; Privé</div>
+      <h1>Causerie<span class="dot">.</span></h1>
+      <p>Échangez instantanément en salon général, en message privé ou en groupe.</p>
+    </section>
+    <section class="login-form">
+      <form id="loginForm" class="login-card" autocomplete="off">
+        <h2>Rejoindre la causerie</h2>
+        <label for="nickname">Votre pseudo</label>
+        <input id="nickname" name="nickname" placeholder="Ex. koji" maxlength="20" required autofocus>
+        <button type="submit">Entrer dans le salon</button>
+        <p id="loginError" class="login-error" role="alert"></p>
+      </form>
+    </section>
+  </main>
+
+  <!-- Écran de discussion -->
+  <div id="app-shell" class="app-shell">
+    <div id="app" class="app" hidden>
+      <aside class="side">
+        <header class="side-head">
+          <div class="me-box">
+            <span id="meAvatar" class="avatar me-avatar">?</span>
+            <div>
+              <strong id="meName"></strong>
+              <span id="status" class="status" data-state="ok">en ligne</span>
+            </div>
+          </div>
+          <div class="side-actions">
+            <button id="newGroupBtn" class="pill-btn accent" type="button" title="Créer un groupe">+ Groupe</button>
+            <button id="quitBtn" class="pill-btn danger" type="button">Quitter</button>
+          </div>
+        </header>
+
+        <div class="side-tools">
+          <div class="search-wrap">
+            <svg class="search-ico" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="currentColor" d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5Zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14Z"/>
+            </svg>
+            <input id="searchConv" type="search" placeholder="Rechercher une conversation…" autocomplete="off">
+          </div>
+          <div id="filterTabs" class="filters" role="tablist" aria-label="Filtrer les conversations">
+            <button type="button" class="filter-btn active" data-filter="all">Toutes</button>
+            <button type="button" class="filter-btn" data-filter="unread">Non lues</button>
+            <button type="button" class="filter-btn" data-filter="groups">Groupes</button>
+          </div>
+        </div>
+
+        <nav class="side-body">
+          <h2 id="titleGeneral" data-kind="general">Salon</h2>
+          <ul id="listGeneral" class="items"></ul>
+
+          <h2 id="titleUsers" data-kind="dm">Discussions <span id="usersCount" class="count"></span></h2>
+          <ul id="listUsers" class="items"></ul>
+
+          <h2 id="titleGroups" data-kind="group">Groupes</h2>
+          <ul id="listGroups" class="items"></ul>
+
+          <div id="invitesBox" hidden>
+            <h2 data-kind="invite">Invitations</h2>
+            <ul id="listInvites" class="items"></ul>
+          </div>
+        </nav>
+      </aside>
+
+      <section id="main" class="main">
+        <header class="main-head">
+          <div class="conv-meta">
+            <button id="mobileBackBtn" class="icon-btn mobile-only" type="button" aria-label="Retour aux conversations">
+              <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+            </button>
+            <span id="convAvatar" class="avatar conv-avatar">#</span>
+            <div class="conv-titles">
+              <h2 id="convTitle"></h2>
+              <p id="convSub"></p>
+            </div>
+          </div>
+          <div id="groupTools" class="tools" hidden>
+            <select id="inviteSelect" aria-label="Personne à inviter"></select>
+            <button id="inviteBtn" class="pill-btn accent" type="button">Inviter</button>
+            <button id="leaveBtn" class="pill-btn danger" type="button">Quitter</button>
+          </div>
+        </header>
+
+        <div id="linkBar" class="linkbar" role="status" hidden></div>
+        <div id="feed" class="feed" aria-live="polite"></div>
+
+        <form id="composer" class="composer" autocomplete="off">
+          <div id="emojiPopover" class="emoji-popover" hidden></div>
+          <button id="emojiBtn" class="icon-btn emoji-btn" type="button" title="Insérer un emoji" aria-label="Insérer un emoji">😊</button>
+          <input id="composerInput" placeholder="Écrire un message…" maxlength="500">
+          <button id="sendBtn" class="send-btn" type="submit" aria-label="Envoyer">
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="currentColor" d="M2.01 21 23 12 2.01 3 2 10l15 2-15 2z"/>
+            </svg>
+          </button>
+        </form>
+      </section>
+    </div>
+  </div>
+
+  <!-- Fenêtre de création de groupe -->
+  <dialog id="groupDialog">
+    <form id="groupForm" method="dialog">
+      <h3>Nouveau groupe</h3>
+      <label for="groupName">Nom du groupe</label>
+      <input id="groupName" placeholder="Ex. Équipe projet" maxlength="24" required>
+      <fieldset>
+        <label><input type="radio" name="gtype" value="public" checked> Public</label>
+        <label><input type="radio" name="gtype" value="private"> Privé (sur invitation)</label>
+      </fieldset>
+      <div class="dlg-actions">
+        <button type="button" id="groupCancel" class="pill-btn">Annuler</button>
+        <button type="submit" class="primary-btn">Créer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="slips" class="slips" aria-live="polite"></div>
+  <script type="module" src="js/main.js?v=3"></script>
+</body>
+</html>

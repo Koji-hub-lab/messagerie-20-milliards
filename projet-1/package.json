@@ -3,7 +3,12 @@
   "version": "1.0.0",
   "private": true,
   "engines": { "node": ">=22" },
-  "scripts": { "test": "mocha 'test/unit/*.test.js'", "serve": "node src/server/server.js", "client": "node src/client.js" },
+  "scripts": {
+  "test": "mocha 'test/unit/*.test.js'",
+  "serve": "node src/server/server.js",
+  "client": "node src/client.js",
+  "web": "node src/web-server.js"
+},
   "dependencies": {
     "@maelys-dev/datalog": "https://github.com/maelys-dev/maelys-datalog/releases/download/v0.27.1/maelys-datalog-0.27.1-javascript-wasm32.tar.gz"
   },
