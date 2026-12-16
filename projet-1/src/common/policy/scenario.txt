@@ -1,0 +1,21 @@
+# 1. Bob muet : Alice le mute, puis Bob essaie d'écrire -> denied + motif "muted"
+npm run client -- alice '{"action":"mute","group":"atelier","dest":"bob"}'
+npm run client -- bob '{"action":"gbroadcast","group":"atelier","msg":"Bonjour"}'
+
+# 2. Requête mal formée (msg manquant) -> invalid-request
+npm run client -- bob '{"action":"gbroadcast","group":"atelier"}'
+
+# 3. Extérieur (carol) : refusé SANS reasons (confidentialité)
+npm run client -- carol '{"action":"members","group":"atelier"}'
+
+# 4. Vérification à blanc (can) : autorisé mais sans effet
+npm run client -- alice '{"action":"can","what":"kick","group":"atelier","dest":"bob","reason":"Hors sujet"}'
+npm run client -- alice '{"action":"members","group":"atelier"}'
+# -> Bob est toujours membre
+
+# 5. Vrai kick : cette fois Bob disparaît
+npm run client -- alice '{"action":"kick","group":"atelier","dest":"bob","reason":"Hors sujet"}'
+npm run client -- alice '{"action":"members","group":"atelier"}'
+
+# 6. Vérification de l'empreinte (fingerprint) dans states
+npm run client -- alice '{"action":"states","group":"atelier"}'

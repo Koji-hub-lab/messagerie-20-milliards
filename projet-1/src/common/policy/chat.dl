@@ -1,0 +1,92 @@
+% Politique des droits de la messagerie.
+% Le serveur fournit les faits ; ces règles décident.
+
+% Les rangs sont des faits de politique (en haut du fichier) :
+rank("owner", 3).
+rank("admin", 2).
+rank("member", 1).
+
+% Chemin 1 : un membre non muet, si le réglage send est à "all"
+allow(U, "gbroadcast", G, "-") :- request(U, "gbroadcast", G, "-"), member(G, U),
+                                  not(muted(G, U)), setting(G, "send", "all").
+% Chemin 2 : owner/admin, même s'il reste un fait muted ou un réglage restrictif
+allow(U, "gbroadcast", G, "-") :- request(U, "gbroadcast", G, "-"), group_admin(G, U).
+
+% Un message de groupe est livré aux autres membres qui n'ont pas bloqué l'expéditeur.
+deliver(D) :- request(U, "gbroadcast", G, "-"), member(G, D), U != D, not(blocked(D, U)).
+
+% ---------- A. Créer un groupe, y entrer, en sortir ----------
+
+% Créer : le nom doit être libre.
+allow(U, "cgroupe", G, "-") :- request(U, "cgroupe", G, "-"), not(group(G)).
+
+% Capacité maximale d'un groupe et comptage des membres.
+capacity(3).
+group_size(G, N) :- group(G), count(M, member(G, M), N).
+has_room(G) :- group_size(G, N), capacity(C), N < C.
+
+% Entrer : groupe existant, ni membre ni banni, de la place, selon le réglage join.
+can_enter(G, U) :- request(U, "join", G, "-"), group(G),
+                   not(member(G, U)), not(banned(G, U)), has_room(G).
+
+allow(U, "join", G, "-") :- can_enter(G, U), setting(G, "join", "open").
+allow(U, "join", G, "-") :- can_enter(G, U), setting(G, "join", "invite"), invited(G, U).
+
+% Sortir : être membre, et ne pas être propriétaire.
+allow(U, "leave", G, "-") :- request(U, "leave", G, "-"), member(G, U), not(role(G, U, "owner")).
+
+% ---------- B. Consulter ----------
+
+% Les actions de consultation, énumérées une seule fois.
+consult("members").
+consult("msgs").
+consult("states").
+
+% Consulter : il faut être membre.
+allow(U, A, G, "-") :- request(U, A, G, "-"), consult(A), member(G, U).
+
+% ---------- C. Inviter et modérer ----------
+
+% Inviter : cible valide (ni membre, ni banni, ni déjà invitée), selon le réglage invite.
+invite_target_ok(U, G, D) :- request(U, "invite", G, D),
+                             not(member(G, D)), not(banned(G, D)), not(invited(G, D)).
+
+allow(U, "invite", G, D) :- invite_target_ok(U, G, D), member(G, U),      setting(G, "invite", "all").
+allow(U, "invite", G, D) :- invite_target_ok(U, G, D), group_admin(G, U), setting(G, "invite", "admins").
+
+% kick : rang strictement supérieur.
+allow(U, "kick", G, D) :- request(U, "kick", G, D), outranks(G, U, D).
+
+% Bannir : le propriétaire, vers un autre compte pas déjà banni.
+allow(U, "ban", G, D) :- request(U, "ban", G, D), role(G, U, "owner"), U != D, not(banned(G, D)), not(role(G, D, "owner")), not(role(G, D, "admin")).
+
+% unban : owner ou admin, sur un bannissement existant
+allow(U, "unban", G, D) :- request(U, "unban", G, D), group_admin(G, U), banned(G, D).
+
+% Relation « le demandeur U est au-dessus de la cible D dans le groupe G » :
+outranks(G, U, D) :- role(G, U, RU), role(G, D, RD), rank(RU, NU), rank(RD, ND), NU > ND.
+
+% Relation « administrateur du groupe » (deux règles = OU) :
+group_admin(G, U) :- role(G, U, "owner").
+group_admin(G, U) :- role(G, U, "admin").
+
+% promote / demote : owner seulement, selon le rôle actuel de la cible
+allow(U, "promote", G, D) :- request(U, "promote", G, D), role(G, U, "owner"), role(G, D, "member").
+allow(U, "demote",  G, D) :- request(U, "demote",  G, D), role(G, U, "owner"), role(G, D, "admin").
+
+% mute : rang strictement supérieur ET cible pas déjà en sourdine
+allow(U, "mute", G, D) :- request(U, "mute", G, D), outranks(G, U, D), not(muted(G, D)).
+
+% unmute : owner/admin, sur une sourdine existante
+allow(U, "unmute", G, D) :- request(U, "unmute", G, D), group_admin(G, U), muted(G, D).
+
+% ---------- D. Régler ----------
+
+% qui veut regler.
+allow(U, "set", G, "-") :- request(U, "set", G, "-"), group_admin(G, U).
+
+% ---------- E. Blocage ----------
+
+% Bloquer / débloquer un autre compte (hors groupe).
+allow(U, "block",   "-", D) :- request(U, "block",   "-", D), U != D.
+allow(U, "unblock", "-", D) :- request(U, "unblock", "-", D), U != D.
