@@ -1,0 +1,12 @@
+allow(U, "gbroadcast", G, "-") :- request(U, "gbroadcast", G, "-"), member(G, U), not(muted(G, U)).
+allow(U, "gbroadcast", G, "-") :- request(U, "gbroadcast", G, "-"), member(G, U), role(G, U, "admin").
+allow(U, "gbroadcast", G, "-") :- request(U, "gbroadcast", G, "-"), member(G, U), role(G, U, "owner").
+
+deliver(D) :- request(U, "gbroadcast", G, "-"), member(G, D), U != D, not(blocked(D, U)).
+
+can_moderate(G, U, D) :- role(G, U, "owner"), member(G, D), U != D.
+can_moderate(G, U, D) :- role(G, U, "admin"), member(G, D), U != D, not(role(G, D, "owner")), not(role(G, D, "admin")).
+allow(U, "kick", G, D) :- request(U, "kick", G, D), can_moderate(G, U, D).
+allow(U, "mute", G, D) :- request(U, "mute", G, D), can_moderate(G, U, D).
+
+allow(U, "facts", G, "-") :- request(U, "facts", G, "-"), member(G, U).
