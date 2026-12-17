@@ -1,4 +1,3 @@
-cat << 'EOF' > ~/projets/messagerie-20-milliards/projet-2/README.md
 # Projet 2 - Vérification côté client
 
 Dans ce projet, le client garde une copie locale des faits du groupe et des règles Datalog du serveur. Ça lui permet de vérifier ses droits en local avec `why` sans interroger le serveur, et de contrôler si les événements envoyés par le serveur respectent bien les règles.
@@ -12,6 +11,8 @@ Dans ce projet, le client garde une copie locale des faits du groupe et des règ
 - `src/client/session.js` : gestion des échanges (`client-hello`, `policy`, `facts`, `event`) et des commandes tapées au clavier
 - `src/client.js` : lancement en mode rejeu (`--replay`) ou en mode TCP interactif
 - `src/server.js` : serveur TCP interactif (port 7012)
+- `src/web-server.js` : pont HTTP/WebSocket (port 3636) qui lance le serveur TCP et ouvre une vraie session client par onglet
+- `web/` : interface web statique reliée au serveur en WebSocket via `web/js/net.js`
 - `test/` : tests unitaires et tests TCP
 
 ## Comment ça fonctionne
@@ -25,6 +26,8 @@ Avant d'appliquer un événement (`muted`, `kicked`, etc.) sur sa copie, le clie
 La commande `why;<action>;<groupe>` (avec `;<dest>` si besoin) évalue directement la demande sur le moteur local sans rien envoyer sur le réseau. Si la copie n'est pas à jour ou si l'action dépend d'infos privées que le client n'a pas (comme `deliver`), il affiche `décision indisponible`.
 
 Le serveur interactif (`src/server.js`) attend `client-hello` avant d'accepter d'autres commandes, vérifie que `sender` correspond au client connecté, sert `policy-ok` et `facts-ok`, vérifie les actions avec Datalog, incrémente la révision et envoie les `event` aux membres connectés.
+
+L'interface web (`src/web-server.js` + `web/`) passe par ce serveur TCP via `createSession` : on peut discuter dans `atelier` et utiliser `/why gbroadcast`, `/why kick carol`, `/facts`, `/members`, `/mute bob`, `/kick carol`, etc.
 
 ## Lancer et tester
 
