@@ -1,10 +1,12 @@
 # messagerie-20-milliards
 
-Ce dépôt regroupe l'évolution de notre application de messagerie en JavaScript / Node.js :
+Ce dépôt regroupe l'évolution (les differentes versions) de notre application de messagerie en JavaScript / Node.js :
 
-- **`base/`** : première version de la messagerie (serveur Socket.IO + base SQLite + client terminal + frontend web statique). Les règles d'accès sont écrites directement en JavaScript dans les handlers du serveur.
-- **`projet-1/`** : refonte du contrôle d'accès autour d'un moteur de règles déclaratives (**Maelys Datalog**). Le serveur délègue toutes les décisions d'autorisation à une politique externe (`chat.dl`), avec gestion des rôles, réglages de groupe, capacité limitée, blocage personnel, motifs de refus et empreinte de version.
-- **`projet-2/`** : *(à venir)*.
+- **base/** : première version faite en novembre 2025 (serveur Socket.IO, base SQLite, client en ligne de commande et interface web statique). Les vérifications d'accès sont écrites directement dans le code JavaScript du serveur.
+
+- **projet-1/** :  version TCP avec gestion des droits externalisée en Datalog (`@maelys-dev/datalog`). Le serveur gère les rôles, les réglages de groupe, la capacité max, les blocages, la commande `can` et les motifs de refus.
+
+- **projet-2/** : version où le client récupère la politique Datalog et l'état public du groupe auprès du serveur pour vérifier ses droits localement (`why`) et contrôler la cohérence des événements reçus, ce qui permet au serveur d'etre plus rapide et moins sature'.
 
 ## Prérequis
 

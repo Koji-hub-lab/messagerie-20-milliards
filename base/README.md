@@ -1,13 +1,13 @@
-# Messagerie de base (`base/`)
+# Messagerie de base (premiere version base/)
 
-Première version de l'application de messagerie réalisée précédemment, avec un serveur Node.js temps réel (Socket.IO + SQLite), un client en ligne de commande et un frontend web statique.
+Première version de l'application de messagerie réalisée en novembre 2025, avec un serveur Node.js temps réel (Socket.IO + SQLite), un client en ligne de commande et un frontend web statique.
 
 ## Structure du dossier
 
 ```text
 base/websocket/
 ├── server/
-│   ├── server.js       # Serveur Socket.IO (port 3636) et logique des commandes
+│   ├── server.js       # Serveur Socket.IO (qui ecoute le port 3636) et logique des commandes
 │   ├── db.js           # Accès SQLite (création des tables et requêtes)
 │   └── package.json
 ├── client/
@@ -19,77 +19,47 @@ base/websocket/
     └── js/             # main.js, net.js, store.js, logger.js
 
 
-Fonctionnement du serveur
+## Fonctionnement du serveur
 
-Le serveur (websocket/server/server.js) écoute sur le port 3636 avec socket.io.
+Au demarrage du serveur (server.js), `db.init()` crée le fichier `tchat.db` s'il n'existe pas encore avec les tables pour les utilisateurs, les groupes, les membres, les invitations, les messages et les événements.
 
-    Initialisation de la base (db.js) : au démarrage, db.init() crée automatiquement le fichier SQLite tchat.db s'il n'existe pas, avec 6 tables :
+Le serveur écoute sur le port 3636 avec Socket.IO. Il garde les personnes connectées dans un objet `users` (un pseudo = un `socket.id`) et utilise une room Socket.IO (`group:<nom>`) pour chaque groupe. Quand un utilisateur se connecte, le serveur regarde dans SQLite de quels groupes il est membre et le remet dans les rooms correspondantes.
 
-        users : pseudos et date de dernière connexion (last_seen_at)
+Côté protocole, le client envoie ses requêtes sur l'événement `send` avec un champ `action` (`connection`, `broadcast`, `private`, `list`, `quit`, et pour les groupes `group.create`, `group.invite`, `group.join`, `group.leave`, `group.message`, `group.list`). Le serveur renvoie les réponses et les messages sur l'événement `message`.
 
-        chat_groups : groupes (name, type public ou private, owner_id)
+Toutes les vérifications (est-ce que le groupe existe, est-ce que l'utilisateur est membre ou invité, etc.) sont codées directement avec des `if` dans les fonctions de `server.js`.
 
-        group_members : appartenance des utilisateurs aux groupes
+Le front web (`websocket/web/`) sert juste d'interface : dans `js/net.js`, il charge le script `socket.io.js` depuis le serveur sur le port 3636 et envoie les mêmes requêtes `send`.
 
-        group_invitations : invitations en attente
+## Lancement
 
-        messages : historique des messages (broadcast, private, group)
-
-        group_events : journal d'événements (created, invited, joined, left)
-
-    Gestion des connexions et des salons :
-
-        Les utilisateurs connectés sont mémorisés en RAM dans l'objet users[pseudo] = socket.id (ce qui empêche deux connexions simultanées avec le même pseudo).
-
-        Chaque groupe correspond à une room Socket.IO (group:<nom>). Lorsqu'un utilisateur se connecte, le serveur le réinscrit automatiquement dans les rooms des groupes dont il est membre.
-
-    Protocole d'échange :
-
-        Le client envoie ses requêtes sur l'événement send avec un objet { sender, action, ... }.
-
-        Le serveur route data.action via un switch vers les handlers correspondants :
-
-            Messagerie globale / privée : connection, broadcast, private, list, quit
-
-            Groupes : group.create, group.invite, group.join, group.leave, group.message, group.list
-
-        Le serveur répond et diffuse les événements sur l'événement message.
-
-    Frontend web statique (websocket/web/) :
-
-        Le frontend ne contient aucune logique serveur : js/net.js charge dynamiquement la bibliothèque cliente depuis http://<host>:3636/socket.io/socket.io.js, puis ouvre une connexion Socket.IO vers le port 3636 et envoie { sender, action: "connection" } dès la connexion établie.
-
-    Limites de cette version (ce qui motive projet-1/) :
-
-        Toutes les vérifications de droits (isMember, hasInvitation, existence du groupe) sont mélangées directement dans le code JavaScript des handlers.
-
-        Il n'y a ni hiérarchie de rôles (admin/member), ni modération (kick, ban, mute), ni réglages de groupe, ni blocage personnel.
-
-
-Installation et lancement
-1. Installer les dépendances
+Installer les dépendances (serveur et client) :
 
 cd websocket/server && npm install
 cd ../client && npm install
 
 
-2. Lancer le serveur (Terminal 1)
+Démarrer le serveur :
 
 cd websocket/server
 npm start
-# Affiche : "Base prête" et écoute sur le port 3636
 
 
-3. Tester avec le frontend web (Terminal 2)
+Lancer le frontend web dans un autre terminal :
+
 cd websocket/web
 python3 -m http.server 5500
 
-Puis ouvrir http://localhost:5500 dans le navigateur.
+
+Puis ouvrir http://localhost:5500 dans un navigateur.
 
 
-4. Ou tester avec le client terminal
+Pour utiliser le client terminal à la place du navigateur :
 
 cd websocket/client
+node client.js --name alice
+
+Raccourcis du client terminal : `b;<msg>`, `s;<dest>;<msg>`, `ls;`, `gc;<groupe>;<public|private>`, `gi;<groupe>;<dest>`, `gj;<groupe>`, `gl;<groupe>`, `gm;<groupe>;<msg>`, `gls;`, `q;`.
 
 
 Commandes disponibles dans le client terminal :
@@ -113,4 +83,3 @@ Commandes disponibles dans le client terminal :
     gls; : lister les groupes visibles
 
     q; : quitter
-node client.js --name alice
