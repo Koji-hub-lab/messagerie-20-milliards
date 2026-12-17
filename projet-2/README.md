@@ -34,3 +34,28 @@ L'interface web (`src/web-server.js` + `web/`) passe par ce serveur TCP via `cre
 ```bash
 npm ci
 npm test
+```
+
+Tester en mode rejeu :
+
+```bash
+npm run --silent scenario > scenario.ndjson
+node src/client.js --replay scenario.ndjson --why "gbroadcast;atelier"
+```
+
+Tester en mode interactif :
+
+```bash
+node src/server.js
+node src/client.js bob
+```
+
+Dans le client : `facts;atelier`, `why;gbroadcast;atelier`, ou une ligne JSON comme `{"action":"mute","group":"atelier","dest":"bob"}`.
+
+Tester avec l'interface web :
+
+```bash
+npm run web
+```
+
+Puis ouvrir `http://127.0.0.1:3636` (avec `alice` et `bob`).
